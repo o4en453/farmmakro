@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "farmmakro",
+  "version": "${version}",
+  "name": "Farm Makro",
+  "description": "Farming helper for singleplayer with exact yaw and pitch.",
+  "license": "MIT",
+  "icon": "assets/farmmakro/icon.png",
+  "environment": "client",
+  "entrypoints": { "client": ["farmmakro.FarmMakro"] },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
