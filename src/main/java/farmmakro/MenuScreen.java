@@ -13,7 +13,7 @@ public class MenuScreen extends Screen {
     private static final int W = 320, H = 180;
     private static final int BACKGROUND = 0xF0151820, SIDEBAR = 0xFF1D212B, CARD = 0xFF252A36;
     private static final int ACCENT = 0xFF4FD1A5, WHITE = 0xFFFFFFFF, GRAY = 0xFF9AA3B2;
-    private static final String[] TABS = {"Blick", "Bewegung"};
+    private static final String[] TABS = {"Blick", "Bewegung", "Angeln"};
 
     private final FarmMakro mod;
     private int tab = 0;
@@ -46,6 +46,13 @@ public class MenuScreen extends Screen {
                 float y = ((minecraft.player.getYRot() % 360) + 540) % 360 - 180;
                 mod.yaw = Math.round(y * 10) / 10f;
                 mod.pitch = Math.round(minecraft.player.getXRot() * 10) / 10f;
+                mod.save();
+                rebuildWidgets();
+            });
+        } else if (tab == 2) {
+            field(0, Integer.toString(mod.fishSeconds), v -> mod.fishSeconds = (int) Math.max(1, Math.min(120, v)));
+            button(mod.fishing ? "§aAN" : "§cAUS", left + 230, top + 70, 70, () -> {
+                mod.fishing = !mod.fishing;
                 mod.save();
                 rebuildWidgets();
             });
@@ -100,6 +107,8 @@ public class MenuScreen extends Screen {
 
         String[] labels = tab == 0
                 ? new String[]{"Yaw (-180 bis 180)", "Pitch (-90 bis 90)"}
+                : tab == 2
+                ? new String[]{"Sekunden bis Einholen", "Angel-Modus (statt Farmen)"}
                 : new String[]{"Sekunden pro Richtung", "Vorwärts (W) halten"};
         for (int i = 0; i < labels.length; i++) {
             int y = top + 30 + i * 34;

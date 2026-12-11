@@ -31,6 +31,8 @@ public class FarmMakro implements ClientModInitializer {
     float yaw = 0;
     float pitch = 0;
     int seconds = 20;        // Dauer pro Richtung
+    boolean fishing = false;   // Angel-Modus statt Farmen
+    int fishSeconds = 20;      // Wartezeit bis zum Einholen
     boolean forward = false; // zusaetzlich W halten
 
     private boolean openMenu = false;
@@ -92,6 +94,18 @@ public class FarmMakro implements ClientModInitializer {
                     c.getSource().sendFeedback(Component.literal("Vorwaerts = " + forward));
                     return 1;
                 })))
+                .then(literal("angeln").then(argument("an", BoolArgumentType.bool()).executes(c -> {
+                    fishing = BoolArgumentType.getBool(c, "an");
+                    save();
+                    c.getSource().sendFeedback(Component.literal("Angel-Modus = " + fishing));
+                    return 1;
+                })))
+                .then(literal("angelzeit").then(argument("sekunden", IntegerArgumentType.integer(1, 120)).executes(c -> {
+                    fishSeconds = IntegerArgumentType.getInteger(c, "sekunden");
+                    save();
+                    c.getSource().sendFeedback(Component.literal("Einholen nach " + fishSeconds + " s"));
+                    return 1;
+                })))
                 .then(literal("info").executes(c -> {
                     c.getSource().sendFeedback(Component.literal("Yaw " + yaw + " | Pitch " + pitch
                             + " | Zeit " + seconds + " s | Vorwaerts " + forward));
@@ -114,6 +128,7 @@ public class FarmMakro implements ClientModInitializer {
         if (!running) return;
         running = false;
         client.options.keyAttack.setDown(false);
+        client.options.keyUse.setDown(false);
         client.options.keyLeft.setDown(false);
         client.options.keyRight.setDown(false);
         client.options.keyUp.setDown(false);
@@ -131,6 +146,15 @@ public class FarmMakro implements ClientModInitializer {
 
         player.setYRot(yaw);
         player.setXRot(pitch);
+
+        if (fishing) {
+            // Zyklus: auswerfen, warten, einholen, kurze Pause
+            int cycle = fishSeconds * 20 + 30;
+            int t = ticks % cycle;
+            client.options.keyUse.setDown(t == 0 || t == fishSeconds * 20);
+            ticks++;
+            return;
+        }
 
         boolean goLeft = (ticks / (seconds * 20)) % 2 == 0;
         client.options.keyAttack.setDown(true);
@@ -153,6 +177,8 @@ public class FarmMakro implements ClientModInitializer {
             pitch = Float.parseFloat(p.getProperty("pitch", "0"));
             seconds = Math.max(1, Integer.parseInt(p.getProperty("seconds", "20")));
             forward = Boolean.parseBoolean(p.getProperty("forward", "false"));
+            fishing = Boolean.parseBoolean(p.getProperty("fishing", "false"));
+            fishSeconds = Math.max(1, Integer.parseInt(p.getProperty("fishSeconds", "20")));
         } catch (IOException | NumberFormatException e) {
             System.err.println("Farm Makro: Einstellungen nicht lesbar: " + e);
         }
@@ -164,6 +190,8 @@ public class FarmMakro implements ClientModInitializer {
         p.setProperty("pitch", Float.toString(pitch));
         p.setProperty("seconds", Integer.toString(seconds));
         p.setProperty("forward", Boolean.toString(forward));
+        p.setProperty("fishing", Boolean.toString(fishing));
+        p.setProperty("fishSeconds", Integer.toString(fishSeconds));
         try (Writer writer = Files.newBufferedWriter(CONFIG)) {
             p.store(writer, "Farm Makro");
         } catch (IOException e) {
