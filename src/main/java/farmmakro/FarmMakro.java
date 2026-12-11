@@ -121,6 +121,8 @@ public class FarmMakro implements ClientModInitializer {
         }
         running = true;
         ticks = 0;
+        fishState = 0;
+        fishTicks = 0;
         message(client, "Farm Makro gestartet (K zum Stoppen)");
     }
 
@@ -148,11 +150,7 @@ public class FarmMakro implements ClientModInitializer {
         player.setXRot(pitch);
 
         if (fishing) {
-            // Zyklus: auswerfen, warten, einholen, kurze Pause
-            int cycle = fishSeconds * 20 + 30;
-            int t = ticks % cycle;
-            client.options.keyUse.setDown(t == 0 || t == fishSeconds * 20);
-            ticks++;
+            fishTick(client, player);
             return;
         }
 
@@ -162,6 +160,47 @@ public class FarmMakro implements ClientModInitializer {
         client.options.keyRight.setDown(!goLeft);
         client.options.keyUp.setDown(forward);
         ticks++;
+    }
+
+    // Angeln: 0 = auswerfen, 1 = warten auf Biss, 2 = Pause nach dem Einholen
+    private int fishState = 0;
+    private int fishTicks = 0;
+
+    private void fishTick(Minecraft client, LocalPlayer player) {
+        var use = client.options.keyUse;
+        use.setDown(false);
+        fishTicks++;
+        switch (fishState) {
+            case 0 -> {
+                if (fishTicks > 10) { // kurz warten, dann auswerfen
+                    use.setDown(true);
+                    fishState = 1;
+                    fishTicks = 0;
+                }
+            }
+            case 1 -> {
+                var hook = player.fishing;
+                boolean lost = hook == null && fishTicks > 20;
+                // Biss: die Schnur ruckt nach unten, wenn sie im Wasser liegt
+                boolean bite = hook != null && fishTicks > 30 && hook.isInWater()
+                        && hook.getDeltaMovement().y < -0.1;
+                boolean timeout = fishTicks > fishSeconds * 20;
+                if (lost) {
+                    fishState = 0;
+                    fishTicks = 0;
+                } else if (bite || timeout) {
+                    use.setDown(true); // einholen
+                    fishState = 2;
+                    fishTicks = 0;
+                }
+            }
+            default -> {
+                if (fishTicks > 25) { // Pause, dann neu auswerfen
+                    fishState = 0;
+                    fishTicks = 0;
+                }
+            }
+        }
     }
 
     private void message(Minecraft client, String text) {

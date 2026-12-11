@@ -108,7 +108,7 @@ public class MenuScreen extends Screen {
         String[] labels = tab == 0
                 ? new String[]{"Yaw (-180 bis 180)", "Pitch (-90 bis 90)"}
                 : tab == 2
-                ? new String[]{"Sekunden bis Einholen", "Angel-Modus (statt Farmen)"}
+                ? new String[]{"Max. Wartezeit (Sekunden)", "Angel-Modus (statt Farmen)"}
                 : new String[]{"Sekunden pro Richtung", "Vorwärts (W) halten"};
         for (int i = 0; i < labels.length; i++) {
             int y = top + 30 + i * 34;
