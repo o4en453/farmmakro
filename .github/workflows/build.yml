@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,3 +19,11 @@ jobs:
         with:
           name: farmmakro-jar
           path: build/libs/*.jar
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls build/libs/farmmakro-*.jar | grep -v sources | head -1)
+          TAG="v$(basename "$JAR" .jar | sed 's/farmmakro-//')"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" "$JAR" --title "Farm Makro $TAG" --notes "Fabric, Minecraft 26.2"
